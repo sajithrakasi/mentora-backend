@@ -1,0 +1,95 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  PARENT
+  MENTOR
+}
+
+model User {
+  id       String @id @default(uuid())
+  email    String @unique
+  password String
+  role     Role
+
+  mentorProfile MentorProfile?
+
+  students Student[] @relation("ParentStudents")
+  lessons  Lesson[]  @relation("MentorLessons")
+
+  createdAt DateTime @default(now())
+}
+
+model MentorProfile {
+  id         String @id @default(uuid())
+  userId     String @unique
+  bio        String
+  expertise  String
+  experience Int
+  hourlyRate Int
+
+  user       User   @relation(fields: [userId], references: [id])
+}
+
+model Student {
+  id       String @id @default(uuid())
+  name     String
+  parentId String
+
+  parent   User @relation(fields: [parentId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([name, parentId])
+}
+
+model Lesson {
+  id       String @id @default(uuid())
+  title    String
+  mentorId String
+
+  mentor User @relation("MentorLessons", fields: [mentorId], references: [id])
+
+  createdAt DateTime  @default(now())
+  sessions  Session[]
+  bookings  Booking[]
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  lessonId  String
+  date      DateTime
+  topic     String
+  summary   String?
+
+  lesson    Lesson @relation(fields: [lessonId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+enum SessionStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+model Booking {
+  id        String   @id @default(uuid())
+  studentId String
+  lessonId  String
+  createdAt DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id])
+  lesson  Lesson  @relation(fields: [lessonId], references: [id])
+}
